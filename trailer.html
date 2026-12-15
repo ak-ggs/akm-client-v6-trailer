@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AKM CLIENT V6 — Update Trailer</title>
+  <style>
+    :root {
+      --bg: #05070d;
+      --cyan: #67e8f3;
+      --purple: #a78bfa;
+      --green: #6ee7a8;
+      --pink: #f0abfc;
+      --text: #eef6ff;
+      --muted: #a9b7cc;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Segoe UI", Inter, Arial, sans-serif; color: var(--text); }
+    .stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, #0b1220 0%, #02040a 70%, #000 100%);
+    }
+    .bg {
+      position: absolute;
+      inset: -4%;
+      background: url('home.png') center/cover no-repeat;
+      filter: saturate(1.1) brightness(0.55) blur(0px);
+      transform: scale(1.03);
+      transition: transform 1.2s ease;
+      will-change: transform;
+    }
+    .bg.zoom1 { transform: scale(1.08) translate(-1%, -1%); }
+    .bg.zoom2 { transform: scale(1.12) translate(1%, -0.5%); }
+    .bg.zoom3 { transform: scale(1.06) translate(0%, 0.5%); }
+    .bg.zoom4 { transform: scale(1.1) translate(-0.5%, 0%); }
+
+    .vignette {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at center, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0.85) 100%),
+        linear-gradient(180deg, rgba(5,8,18,0.35) 0%, rgba(5,8,18,0.1) 40%, rgba(5,8,18,0.75) 100%);
+      pointer-events: none;
+    }
+    .scanlines {
+      position: absolute; inset: 0;
+      background: repeating-linear-gradient(180deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 2px, transparent 4px);
+      mix-blend-mode: screen;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .glow {
+      position: absolute;
+      width: 60vmax; height: 60vmax;
+      border-radius: 50%;
+      filter: blur(40px);
+      opacity: 0.22;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+    .glow.a { left: -10vmax; top: -10vmax; background: radial-gradient(circle, #4fd1ff 0%, transparent 65%); animation: drift 10s ease-in-out infinite alternate; }
+    .glow.b { right: -15vmax; bottom: -15vmax; background: radial-gradient(circle, #a855f7 0%, transparent 65%); animation: drift 12s ease-in-out infinite alternate-reverse; }
+    @keyframes drift { from { transform: translate(0,0); } to { transform: translate(4vmax, 3vmax); } }
+
+    canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+    /* Frame / chrome */
+    .frame {
+      position: absolute; inset: 28px;
+      border: 1px solid rgba(140, 200, 255, 0.18);
+      border-radius: 18px;
+      box-shadow: 0 0 0 1px rgba(167,139,250,0.08), 0 0 60px rgba(80,160,255,0.08) inset;
+      pointer-events: none;
+    }
+    .frame::before, .frame::after {
+      content: ""; position: absolute; width: 28px; height: 28px; border-color: rgba(103,232,243,0.7); border-style: solid;
+    }
+    .frame::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-radius: 10px 0 0 0; }
+    .frame::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-radius: 0 0 10px 0; }
+    .hud {
+      position: absolute; top: 42px; left: 54px; right: 54px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: rgba(200,225,255,0.55);
+    }
+    .hud .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #67e8f3; box-shadow: 0 0 10px #67e8f3; margin-right: 10px; vertical-align: middle; }
+    .rec { color: #fda4af; }
+    .rec .dot { background: #fb7185; box-shadow: 0 0 10px #fb7185; animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:.3; transform:scale(.8);} 50%{opacity:1; transform:scale(1);} }
+
+    /* Scenes */
+    .scene {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 80px 80px 100px;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(20px) scale(0.985);
+      transition: opacity 0.9s ease, transform 1s cubic-bezier(.16,1,.3,1);
+      pointer-events: none;
+    }
+    .scene.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .eyebrow {
+      font-size: 14px;
+      letter-spacing: 8px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 18px;
+      text-shadow: 0 0 24px rgba(103,232,243,0.35);
+      font-weight: 700;
+    }
+    .title {
+      font-size: clamp(42px, 7.5vw, 112px);
+      line-height: 0.95;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin: 0;
+      text-transform: uppercase;
+      text-shadow: 0 6px 40px rgba(0,0,0,0.7), 0 0 80px rgba(120,180,255,0.12);
+    }
+    .title .grad {
+      background: linear-gradient(135deg, #ffffff 0%, #a5f3fc 30%, #c4b5fd 65%, #ffffff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      filter: drop-shadow(0 0 24px rgba(103,232,243,0.18));
+    }
+    .subtitle {
+      margin-top: 28px;
+      font-size: clamp(18px, 2.6vw, 40px);
+      font-weight: 700;
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      color: #f3f8ff;
+      text-shadow: 0 4px 24px rgba(0,0,0,0.7);
+    }
+    .subtitle .soon {
+      color: #fbcfe8;
+      text-shadow: 0 0 28px rgba(251,207,232,0.25);
+    }
+    .line {
+      width: min(560px, 60vw);
+      height: 2px;
+      margin: 28px auto 0;
+      background: linear-gradient(90deg, transparent, rgba(103,232,243,0.9), rgba(167,139,250,0.9), transparent);
+      box-shadow: 0 0 18px rgba(103,232,243,0.4);
+      transform-origin: center;
+      animation: linePulse 2.4s ease-in-out infinite;
+    }
+    @keyframes linePulse { 0%,100%{opacity:.55; transform:scaleX(.7);} 50%{opacity:1; transform:scaleX(1);} }
+
+    .fix-list {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      align-items: flex-start;
+      text-align: left;
+    }
+    .fix {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: clamp(20px, 3vw, 44px);
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #f4fbff;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      opacity: 0;
+      transform: translateX(-24px);
+      transition: opacity 0.6s ease, transform 0.7s cubic-bezier(.16,1,.3,1);
+    }
+    .scene.active .fix { opacity: 1; transform: translateX(0); }
+    .scene.active .fix:nth-child(2) { transition-delay: 0.25s; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 56px;
+      height: 56px;
+      padding: 0 16px;
+      border-radius: 14px;
+      background: rgba(110, 231, 168, 0.12);
+      border: 1px solid rgba(110, 231, 168, 0.7);
+      color: var(--green);
+      font-size: 28px;
+      box-shadow: 0 0 28px rgba(110,231,168,0.18), inset 0 0 18px rgba(110,231,168,0.08);
+    }
+    .fix small {
+      display: block;
+      font-size: 0.38em;
+      letter-spacing: 4px;
+      color: var(--muted);
+      margin-top: 6px;
+      font-weight: 700;
+    }
+
+    .feature {
+      margin-top: 24px;
+      font-size: clamp(28px, 4.8vw, 72px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .feature .spotify {
+      color: #86efac;
+      text-shadow: 0 0 36px rgba(134,239,172,0.28);
+    }
+    .feature .more {
+      color: #c4b5fd;
+      text-shadow: 0 0 36px rgba(196,181,253,0.25);
+    }
+    .pills {
+      margin-top: 30px;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .pill {
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(160,200,255,0.25);
+      background: rgba(10,18,30,0.45);
+      color: #dbeafe;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      backdrop-filter: blur(6px);
+    }
+    .pill.hot { border-color: rgba(134,239,172,0.55); color: #bbf7d0; box-shadow: 0 0 24px rgba(134,239,172,0.12); }
+
+    .cta {
+      margin-top: 34px;
+      font-size: clamp(16px, 2.2vw, 30px);
+      letter-spacing: 10px;
+      text-transform: uppercase;
+      color: #fbcfe8;
+      font-weight: 800;
+    }
+
+    /* Play overlay */
+    .overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding-bottom: 8vh;
+      background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.25) 45%, rgba(0,0,0,0.72) 100%);
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+      z-index: 20;
+    }
+    .overlay.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .play {
+      appearance: none; border: 1px solid rgba(103,232,243,0.7);
+      background: rgba(8, 16, 28, 0.55);
+      color: #ecfeff;
+      padding: 18px 34px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 0 1px rgba(167,139,250,0.25), 0 10px 40px rgba(0,0,0,0.45), 0 0 40px rgba(103,232,243,0.12);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .play:hover { transform: translateY(-2px) scale(1.01); background: rgba(14, 28, 48, 0.72); box-shadow: 0 0 0 1px rgba(167,139,250,0.35), 0 14px 50px rgba(0,0,0,0.5), 0 0 60px rgba(103,232,243,0.2); }
+    .play span { color: var(--cyan); margin-right: 10px; }
+    .hint { margin-top: 16px; font-size: 12px; letter-spacing: 3px; color: rgba(220,235,255,0.55); text-transform: uppercase; }
+    .brandmark {
+      position: absolute; top: 8vh; left: 0; right: 0; text-align: center;
+      pointer-events: none;
+    }
+    .brandmark .mini {
+      font-size: 13px; letter-spacing: 8px; color: rgba(200,225,255,0.6); text-transform: uppercase; margin-bottom: 14px;
+    }
+    .brandmark .big {
+      font-size: clamp(40px, 7vw, 104px); font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
+      background: linear-gradient(135deg, #fff 0%, #a5f3fc 35%, #c4b5fd 70%, #fff 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      filter: drop-shadow(0 8px 28px rgba(0,0,0,0.55));
+    }
+
+    /* progress */
+    .progress {
+      position: absolute; left: 54px; right: 54px; bottom: 40px; height: 3px;
+      background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; z-index: 10;
+    }
+    .bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #67e8f3, #a78bfa, #f0abfc);
+      box-shadow: 0 0 18px rgba(103,232,243,0.7);
+      border-radius: 999px;
+      transition: width 0.25s linear;
+    }
+    .caption {
+      position: absolute; bottom: 52px; left: 54px;
+      font-size: 11px; letter-spacing: 4px; color: rgba(210,225,245,0.45); text-transform: uppercase; z-index: 10;
+    }
+
+    @media (max-width: 700px) {
+      .frame { inset: 14px; }
+      .hud { top: 24px; left: 28px; right: 28px; font-size: 10px; letter-spacing: 2px; }
+      .progress { left: 28px; right: 28px; bottom: 24px; }
+      .caption { left: 28px; bottom: 36px; }
+      .scene { padding: 70px 28px 80px; }
+      .badge { min-width: 44px; height: 44px; font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="bg zoom1" id="bg"></div>
+    <div class="glow a"></div>
+    <div class="glow b"></div>
+    <canvas id="fx"></canvas>
+    <div class="vignette"></div>
+    <div class="scanlines"></div>
+    <div class="frame"></div>
+
+    <div class="hud">
+      <div><span class="dot"></span>AKM CLIENT // TRANSMISSION</div>
+      <div class="rec"><span class="dot"></span>PREVIEW BUILD</div>
+    </div>
+
+    <!-- Scene 1 -->
+    <div class="scene" id="s1">
+      <div class="eyebrow">The next chapter</div>
+      <h1 class="title"><span class="grad">AKM CLIENT V6</span></h1>
+      <div class="line"></div>
+      <div class="subtitle">A cleaner. Faster. Better client.</div>
+    </div>
+
+    <!-- Scene 2 -->
+    <div class="scene" id="s2">
+      <div class="eyebrow">Status report</div>
+      <h1 class="title" style="font-size:clamp(34px,5.6vw,86px);"><span class="grad">New Update</span></h1>
+      <div class="subtitle"><span class="soon">Coming Soon</span></div>
+      <div class="line"></div>
+      <p style="margin-top:26px; max-width:900px; font-size:clamp(14px,1.6vw,20px); color:#d7e6fb; letter-spacing:1px; line-height:1.7; text-shadow:0 2px 14px rgba(0,0,0,0.7);">
+        A major V6 update is on the way — built to feel smoother, sharper, and more reliable than ever.
+      </p>
+    </div>
+
+    <!-- Scene 3 -->
+    <div class="scene" id="s3">
+      <div class="eyebrow">Patch highlights</div>
+      <h1 class="title" style="font-size:clamp(30px,4.8vw,72px);"><span class="grad">Issues Fixed</span></h1>
+      <div class="fix-list">
+        <div class="fix">
+          <div class="badge">✓</div>
+          <div>Embedding Issues Fixed<small>embeds now load the way they should</small></div>
+        </div>
+        <div class="fix">
+          <div class="badge">✓</div>
+          <div>Chat Fixed<small>cleaner, more reliable messaging</small></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scene 4 -->
+    <div class="scene" id="s4">
+      <div class="eyebrow">What's next</div>
+      <div class="feature">
+        Adding <span class="spotify">Spotify</span><br><span class="more">+ More</span>
+      </div>
+      <div class="line"></div>
+      <div class="pills">
+        <div class="pill hot">Spotify Integration</div>
+        <div class="pill">More Features</div>
+        <div class="pill">More Polish</div>
+      </div>
+      <p style="margin-top:26px; font-size:clamp(13px,1.4vw,18px); color:#cfe0f7; letter-spacing:2px; text-transform:uppercase;">
+        More music. More control. More to come.
+      </p>
+    </div>
+
+    <!-- Scene 5 -->
+    <div class="scene" id="s5">
+      <div class="eyebrow">AKM Client</div>
+      <h1 class="title"><span class="grad">V6 Update</span></h1>
+      <div class="subtitle"><span class="soon">Coming Soon</span></div>
+      <div class="line"></div>
+      <div class="pills" style="margin-top:32px;">
+        <div class="pill">Embeds Fixed</div>
+        <div class="pill">Chat Fixed</div>
+        <div class="pill hot">Spotify + More</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="brandmark">
+        <div class="mini">Official Update Trailer</div>
+        <div class="big">AKM Client V6</div>
+      </div>
+      <button class="play" id="playBtn"><span>&#9654;</span> Play Trailer</button>
+      <div class="hint">sound on for the full effect</div>
+    </div>
+
+    <div class="caption" id="caption">AKM CLIENT V6 // UPDATE PREVIEW</div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+  </div>
+
+  <script>
+    // ---------- particles ----------
+    const canvas = document.getElementById('fx');
+    const ctx = canvas.getContext('2d');
+    let W, H, particles;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.width = Math.floor(window.innerWidth * dpr);
+      H = canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function makeParticles() {
+      const count = Math.min(90, Math.floor(window.innerWidth / 14));
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 1.8 + 0.3,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: -Math.random() * 0.35 - 0.05,
+        a: Math.random() * 0.5 + 0.15,
+        hue: Math.random() > 0.5 ? 190 : 270
+      }));
+    }
+    function drawFx() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.y < -10) { p.y = window.innerHeight + 10; p.x = Math.random() * window.innerWidth; }
+        if (p.x < -10) p.x = window.innerWidth + 10;
+        if (p.x > window.innerWidth + 10) p.x = -10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `hsla(${p.hue}, 90%, 75%, ${p.a})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(drawFx);
+    }
+    window.addEventListener('resize', () => { resize(); makeParticles(); });
+    resize(); makeParticles(); drawFx();
+
+    // ---------- scenes ----------
+    const scenes = [
+      { id: 's1', dur: 4200, zoom: 'zoom1', cap: 'AKM CLIENT V6 // THE NEXT CHAPTER' },
+      { id: 's2', dur: 4200, zoom: 'zoom2', cap: 'NEW UPDATE // COMING SOON' },
+      { id: 's3', dur: 4800, zoom: 'zoom3', cap: 'PATCH NOTES // ISSUES FIXED' },
+      { id: 's4', dur: 4500, zoom: 'zoom2', cap: 'WHAT\'S NEXT // SPOTIFY + MORE' },
+      { id: 's5', dur: 5200, zoom: 'zoom4', cap: 'AKM CLIENT V6 // COMING SOON' }
+    ];
+    const total = scenes.reduce((a, s) => a + s.dur, 0);
+    const bg = document.getElementById('bg');
+    const bar = document.getElementById('bar');
+    const caption = document.getElementById('caption');
+    const overlay = document.getElementById('overlay');
+    const playBtn = document.getElementById('playBtn');
+
+    let idx = 0;
+    let timer = null;
+    let startedAt = 0;
+    let elapsedBefore = 0;
+    let running = false;
+    let raf = null;
+
+    function showScene(i) {
+      scenes.forEach((s, n) => document.getElementById(s.id).classList.toggle('active', n === i));
+      bg.className = 'bg ' + scenes[i].zoom;
+      caption.textContent = scenes[i].cap;
+    }
+    function clearScene() {
+      scenes.forEach(s => document.getElementById(s.id).classList.remove('active'));
+    }
+
+    function scheduleNext() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        idx++;
+        if (idx >= scenes.length) {
+          endTrailer();
+          return;
+        }
+        showScene(idx);
+        beep(220 + idx * 40, 0.06, 0.03);
+        scheduleNext();
+      }, scenes[idx].dur);
+    }
+
+    function updateProgress() {
+      if (!running) return;
+      const elapsed = elapsedBefore + (performance.now() - startedAt);
+      const p = Math.min(100, (elapsed / total) * 100);
+      bar.style.width = p + '%';
+      raf = requestAnimationFrame(updateProgress);
+    }
+
+    function startTrailer() {
+      overlay.classList.add('hidden');
+      idx = 0;
+      elapsedBefore = 0;
+      startedAt = performance.now();
+      running = true;
+      bar.style.width = '0%';
+      showScene(0);
+      beep(180, 0.08, 0.04);
+      whoosh();
+      scheduleNext();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(updateProgress);
+    }
+
+    function endTrailer() {
+      running = false;
+      cancelAnimationFrame(raf);
+      bar.style.width = '100%';
+      // keep last scene visible, show replay
+      playBtn.innerHTML = '<span>&#8635;</span> Replay Trailer';
+      overlay.querySelector('.hint').textContent = 'AKM CLIENT V6 // UPDATE COMING SOON';
+      overlay.classList.remove('hidden');
+      beep(160, 0.1, 0.04);
+    }
+
+    playBtn.addEventListener('click', () => {
+      ensureAudio();
+      startTrailer();
+    });
+
+    // ---------- simple audio (Web Audio, no external files) ----------
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    }
+    function beep(freq, vol, dur) {
+      if (!audioCtx) return;
+      try {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur + 0.25);
+        o.connect(g).connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + dur + 0.3);
+      } catch (e) {}
+    }
+    function whoosh() {
+      if (!audioCtx) return;
+      try {
+        const duration = 0.8;
+        const bufferSize = audioCtx.sampleRate * duration;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(300, audioCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(2200, audioCtx.currentTime + duration);
+        filter.Q.value = 5;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.035, audioCtx.currentTime + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        noise.connect(filter).connect(g).connect(audioCtx.destination);
+        noise.start();
+      } catch (e) {}
+    }
+
+    // show first frame behind overlay
+    showScene(0);
+  </script>
+</body>
+</html>
